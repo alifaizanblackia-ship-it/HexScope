@@ -31,7 +31,19 @@ jobs:
           native\build\test_asmcore.exe
 
       - name: C# and UI tests
-        run: dotnet test HexScope.sln -c Release --logger GitHubActions --logger "console;verbosity=normal"
+        shell: pwsh
+        run: |
+          dotnet test HexScope.sln -c Release --logger GitHubActions --logger "console;verbosity=normal" 2>&1 | Tee-Object -FilePath test-output.txt
+          if ($LASTEXITCODE -ne 0) {
+            # Copy the error lines into a note on the run, so they can be read without signing in.
+            $all = Get-Content test-output.txt
+            $lines = @($all | Select-String -Pattern 'error|failed|exception|crash|abort' | Select-Object -First 30 | ForEach-Object { $_.Line.Trim() })
+            $lines += '----- last lines -----'
+            $lines += @($all | Select-Object -Last 15 | ForEach-Object { $_.Trim() })
+            $msg = ($lines -join "`n").Replace('%', '%25').Replace("`r", '').Replace("`n", '%0A')
+            Write-Output "::error title=dotnet test failed::$msg"
+            exit 1
+          }
 
       - name: Publish (self-contained, no .NET install needed)
         run: dotnet publish src/HexScope/HexScope.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish/HexScope-windows-x64
