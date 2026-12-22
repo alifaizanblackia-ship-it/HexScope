@@ -31,7 +31,7 @@ jobs:
           native\build\test_asmcore.exe
 
       - name: C# and UI tests
-        run: dotnet test HexScope.sln -c Release
+        run: dotnet test HexScope.sln -c Release --logger GitHubActions --logger "console;verbosity=normal"
 
       - name: Publish (self-contained, no .NET install needed)
         run: dotnet publish src/HexScope/HexScope.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish/HexScope-windows-x64
@@ -62,7 +62,7 @@ jobs:
         run: tests/native/run-tests.sh
 
       - name: C# and UI tests
-        run: dotnet test HexScope.sln -c Release
+        run: dotnet test HexScope.sln -c Release --logger GitHubActions --logger "console;verbosity=normal"
 
       - name: Publish (self-contained, no .NET install needed)
         run: dotnet publish src/HexScope/HexScope.csproj -c Release -r linux-x64 --self-contained -p:PublishSingleFile=true -o publish/HexScope-linux-x64

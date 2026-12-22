@@ -12,6 +12,8 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.2" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
+    <!-- In GitHub Actions, reports each failed test as a note on the run. -->
+    <PackageReference Include="GitHubActionsTestLogger" Version="2.4.1" />
     <PackageReference Include="Avalonia.Headless.XUnit" Version="11.3.24" />
     <PackageReference Include="Avalonia.Skia" Version="11.3.24" />
   </ItemGroup>
