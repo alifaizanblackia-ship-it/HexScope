@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- The assembly library is 64-bit, so the app must be 64-bit too. -->
+    <PlatformTarget>x64</PlatformTarget>
+    <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <Version>1.0.0</Version>
+    <Product>HexScope</Product>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.24" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.24" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.24" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.24" />
+  </ItemGroup>
+
+  <!--
+    The assembly backend (native/asmcore.asm) is built before the C# code:
+      Windows: native/build-windows.bat  (ml64 + link)  -> AsmCore.dll
+      Linux:   native/build-linux.sh     (UASM + gcc)   -> libAsmCore.so
+    and copied next to HexScope.exe / HexScope.
+  -->
+  <PropertyGroup>
+    <NativeDir>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../native/'))</NativeDir>
+    <NativeLibName Condition="'$(OS)' == 'Windows_NT'">AsmCore.dll</NativeLibName>
+    <NativeLibName Condition="'$(OS)' != 'Windows_NT'">libAsmCore.so</NativeLibName>
+    <NativeLib>$(NativeDir)build/$(NativeLibName)</NativeLib>
+  </PropertyGroup>
+
+  <Target Name="BuildAsmCore" BeforeTargets="BeforeBuild"
+          Inputs="$(NativeDir)asmcore.asm;$(NativeDir)asmcore.def"
+          Outputs="$(NativeLib)">
+    <Exec Condition="'$(OS)' == 'Windows_NT'" Command="&quot;$(NativeDir)build-windows.bat&quot;" />
+    <Exec Condition="'$(OS)' != 'Windows_NT'" Command="bash &quot;$(NativeDir)build-linux.sh&quot;" />
+  </Target>
+
+  <ItemGroup>
+    <!-- Kept as a separate file next to the program, even in a single-file publish. -->
+    <None Include="$(NativeLib)" Link="$(NativeLibName)" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" Visible="false" />
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+
+</Project>

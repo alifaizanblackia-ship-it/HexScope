@@ -1,0 +1,76 @@
+# Builds and tests HexScope on Windows (MASM / ml64) and Linux (UASM),
+# then uploads a ready-to-run build for each as a downloadable artifact.
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Set up MSVC (ml64, link, cl)
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Assemble AsmCore.dll with ml64
+        shell: cmd
+        run: native\build-windows.bat
+
+      - name: Assembly tests (C test suite against AsmCore.dll)
+        shell: cmd
+        run: |
+          cl /nologo /O1 /W3 /Fe:native\build\test_asmcore.exe /Fo:native\build\ tests\native\test_asmcore.c native\build\AsmCore.lib
+          native\build\test_asmcore.exe
+
+      - name: C# and UI tests
+        run: dotnet test HexScope.sln -c Release
+
+      - name: Publish (self-contained, no .NET install needed)
+        run: dotnet publish src/HexScope/HexScope.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish/HexScope-windows-x64
+
+      - name: Check the published app loads AsmCore.dll
+        shell: pwsh
+        run: |
+          $p = Start-Process publish/HexScope-windows-x64/HexScope.exe -ArgumentList '--check' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "HexScope --check failed with exit code $($p.ExitCode)" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HexScope-windows-x64
+          path: publish/HexScope-windows-x64
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build UASM (MASM-compatible assembler)
+        run: tools/get-uasm.sh
+
+      - name: Assembly tests (C test suite against libAsmCore.so)
+        run: tests/native/run-tests.sh
+
+      - name: C# and UI tests
+        run: dotnet test HexScope.sln -c Release
+
+      - name: Publish (self-contained, no .NET install needed)
+        run: dotnet publish src/HexScope/HexScope.csproj -c Release -r linux-x64 --self-contained -p:PublishSingleFile=true -o publish/HexScope-linux-x64
+
+      - name: Check the published app loads libAsmCore.so
+        run: publish/HexScope-linux-x64/HexScope --check
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HexScope-linux-x64
+          path: publish/HexScope-linux-x64

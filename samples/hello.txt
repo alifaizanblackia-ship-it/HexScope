@@ -1,0 +1,3 @@
+Hello, HexScope!
+Every file is just bytes.
+The letter A is 41 in hex, 65 in decimal and 01000001 in binary.

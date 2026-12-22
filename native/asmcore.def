@@ -1,0 +1,19 @@
+; Functions exported by AsmCore.dll (Windows). The GUI calls these by name.
+LIBRARY AsmCore
+EXPORTS
+    AsmCoreVersion
+    HexEncode
+    BinEncode
+    AsciiEncode
+    FindBytes
+    FindBytesReverse
+    ParseNumber
+    FormatNumber
+    ReadValue
+    ComputeCrc32
+    ByteHistogram
+    Entropy
+    ToggleBit
+    SetBit
+    ReplaceNibble
+    CountDiff

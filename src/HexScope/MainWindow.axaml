@@ -1,0 +1,217 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:HexScope.Controls"
+        x:Class="HexScope.MainWindow"
+        Title="HexScope"
+        Width="1440" Height="860" MinWidth="1000" MinHeight="600"
+        WindowStartupLocation="CenterScreen">
+
+  <DockPanel>
+
+    <!-- ===================== Toolbar ===================== -->
+    <Border DockPanel.Dock="Top" Classes="bar" BorderThickness="0,0,0,1" Padding="12,8">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="6">
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="2,0,14,0" Spacing="8">
+            <Border Width="26" Height="26" CornerRadius="7" Background="{DynamicResource AccentButtonBackground}">
+              <TextBlock Text="0x" FontWeight="Bold" FontSize="12" Foreground="White"
+                         HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <TextBlock Text="HexScope" FontWeight="SemiBold" FontSize="16" VerticalAlignment="Center" />
+          </StackPanel>
+          <Button x:Name="OpenButton" Content="Open…" ToolTip.Tip="Open a file (Ctrl+O)" />
+          <Button x:Name="SaveButton" Content="Save" ToolTip.Tip="Save changes (Ctrl+S)" />
+          <Button x:Name="SaveAsButton" Content="Save as…" ToolTip.Tip="Save to a new file (Ctrl+Shift+S)" />
+          <Border Classes="divider" />
+          <Button x:Name="UndoButton" Content="Undo" ToolTip.Tip="Undo (Ctrl+Z)" />
+          <Button x:Name="RedoButton" Content="Redo" ToolTip.Tip="Redo (Ctrl+Y)" />
+          <Border Classes="divider" />
+          <ToggleSwitch x:Name="EditToggle" OnContent="Editing on" OffContent="Read-only"
+                        ToolTip.Tip="Allow changing bytes (Ctrl+E)" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+          <TextBox x:Name="GotoBox" Width="150" Classes="mono" Watermark="Go to offset"
+                   ToolTip.Tip="Hex like 0x1F or 1Fh, or decimal like 31 (Ctrl+G)" />
+          <Button x:Name="GotoButton" Content="Go" />
+          <Border Classes="divider" />
+          <ComboBox x:Name="BytesPerRowBox" SelectedIndex="1" VerticalAlignment="Center" ToolTip.Tip="Bytes per row">
+            <ComboBoxItem>4 bytes / row</ComboBoxItem>
+            <ComboBoxItem>8 bytes / row</ComboBoxItem>
+            <ComboBoxItem>16 bytes / row</ComboBoxItem>
+          </ComboBox>
+          <Button x:Name="ThemeButton" Content="Light theme" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <!-- ===================== Status bar ===================== -->
+    <Border DockPanel.Dock="Bottom" Classes="bar" BorderThickness="0,1,0,0" Padding="14,6">
+      <DockPanel>
+        <TextBlock x:Name="BackendStatus" DockPanel.Dock="Right" Classes="status" />
+        <StackPanel Orientation="Horizontal" Spacing="22">
+          <TextBlock x:Name="OffsetStatus" Classes="status" />
+          <TextBlock x:Name="SelectionStatus" Classes="status" />
+          <TextBlock x:Name="ColumnStatus" Classes="status" />
+          <TextBlock x:Name="ModifiedStatus" Classes="status" Foreground="{DynamicResource WarnText}" />
+          <TextBlock x:Name="MessageStatus" Classes="status" Foreground="{DynamicResource AccentText}" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <!-- ===================== Side panel ===================== -->
+    <ScrollViewer DockPanel.Dock="Right" Width="372" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Spacing="12" Margin="0,12,12,12">
+
+        <!-- File -->
+        <Border Classes="card">
+          <StackPanel>
+            <TextBlock Classes="cardTitle" Text="FILE" />
+            <Grid ColumnDefinitions="92,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
+              <TextBlock Classes="label" Text="Name" />
+              <SelectableTextBlock x:Name="FileNameText" Grid.Column="1" Classes="value" Text="—" />
+              <TextBlock Grid.Row="1" Classes="label" Text="Size" />
+              <SelectableTextBlock x:Name="FileSizeText" Grid.Row="1" Grid.Column="1" Classes="value" Text="—" />
+              <TextBlock Grid.Row="2" Classes="label" Text="Type" />
+              <SelectableTextBlock x:Name="FileTypeText" Grid.Row="2" Grid.Column="1" Classes="value" Text="—" />
+              <TextBlock Grid.Row="3" Classes="label" Text="Signature" />
+              <SelectableTextBlock x:Name="SignatureText" Grid.Row="3" Grid.Column="1" Classes="value" Text="—" />
+              <TextBlock Grid.Row="4" Classes="label" Text="CRC-32" />
+              <SelectableTextBlock x:Name="CrcText" Grid.Row="4" Grid.Column="1" Classes="value" Text="—" />
+              <TextBlock Grid.Row="5" Classes="label" Text="Entropy" />
+              <SelectableTextBlock x:Name="EntropyText" Grid.Row="5" Grid.Column="1" Classes="value" Text="—" />
+            </Grid>
+            <TextBlock Classes="label" Text="Byte values 00 → FF" Margin="0,14,0,6" />
+            <c:HistogramView x:Name="Histogram" Height="56" />
+            <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,8,0,0">
+              <TextBlock Classes="hint" Text="■ 00" Foreground="#8B95A7" />
+              <TextBlock Classes="hint" Text="■ control" Foreground="#E0A33A" />
+              <TextBlock Classes="hint" Text="■ text" Foreground="#5B8DEF" />
+              <TextBlock Classes="hint" Text="■ 80–FF" Foreground="#2FB59A" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- Search -->
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="cardTitle" Text="SEARCH" Margin="0,0,0,2" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+              <TextBox x:Name="SearchBox" Classes="mono" Watermark="50 4E 47" ToolTip.Tip="Ctrl+F" />
+              <ComboBox x:Name="SearchModeBox" Grid.Column="1" SelectedIndex="0" Width="96">
+                <ComboBoxItem>Hex</ComboBoxItem>
+                <ComboBoxItem>Text</ComboBoxItem>
+                <ComboBoxItem>Binary</ComboBoxItem>
+              </ComboBox>
+            </Grid>
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6">
+              <Button x:Name="FindPrevButton" Content="◀ Previous" HorizontalAlignment="Stretch"
+                      HorizontalContentAlignment="Center" ToolTip.Tip="Shift+F3" />
+              <Button x:Name="FindNextButton" Grid.Column="1" Content="Next ▶" HorizontalAlignment="Stretch"
+                      HorizontalContentAlignment="Center" Classes="accent" ToolTip.Tip="F3 or Enter" />
+              <Button x:Name="FindAllButton" Grid.Column="2" Content="Find all" HorizontalAlignment="Stretch"
+                      HorizontalContentAlignment="Center" />
+            </Grid>
+            <TextBlock x:Name="SearchResultText" Classes="hint" />
+            <ListBox x:Name="MatchList" MaxHeight="150" IsVisible="False"
+                     FontFamily="Cascadia Mono, Consolas, DejaVu Sans Mono, Liberation Mono, Noto Sans Mono, monospace"
+                     FontSize="12.5" />
+          </StackPanel>
+        </Border>
+
+        <!-- Data inspector -->
+        <Border Classes="card">
+          <StackPanel>
+            <DockPanel Margin="0,0,0,10">
+              <TextBlock Classes="cardTitle" Text="DATA INSPECTOR" Margin="0" VerticalAlignment="Center" />
+              <TextBlock x:Name="InspectorOffsetText" Classes="hint" HorizontalAlignment="Right"
+                         VerticalAlignment="Center" />
+            </DockPanel>
+            <StackPanel Orientation="Horizontal" Spacing="14" Margin="0,0,0,8">
+              <RadioButton x:Name="LittleEndianRadio" GroupName="endian" Content="Little-endian" IsChecked="True" />
+              <RadioButton x:Name="BigEndianRadio" GroupName="endian" Content="Big-endian" />
+            </StackPanel>
+            <Grid x:Name="InspectorGrid" ColumnDefinitions="64,*,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="8">
+              <TextBlock Grid.Column="1" Classes="hint" Text="unsigned" />
+              <TextBlock Grid.Column="2" Classes="hint" Text="signed" />
+              <TextBlock Grid.Row="1" Classes="label" Text="8-bit" />
+              <SelectableTextBlock x:Name="U8Text" Grid.Row="1" Grid.Column="1" Classes="value" />
+              <SelectableTextBlock x:Name="I8Text" Grid.Row="1" Grid.Column="2" Classes="value" />
+              <TextBlock Grid.Row="2" Classes="label" Text="16-bit" />
+              <SelectableTextBlock x:Name="U16Text" Grid.Row="2" Grid.Column="1" Classes="value" />
+              <SelectableTextBlock x:Name="I16Text" Grid.Row="2" Grid.Column="2" Classes="value" />
+              <TextBlock Grid.Row="3" Classes="label" Text="32-bit" />
+              <SelectableTextBlock x:Name="U32Text" Grid.Row="3" Grid.Column="1" Classes="value" />
+              <SelectableTextBlock x:Name="I32Text" Grid.Row="3" Grid.Column="2" Classes="value" />
+              <TextBlock Grid.Row="4" Classes="label" Text="uint64" />
+              <SelectableTextBlock x:Name="U64Text" Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" Classes="value" />
+              <TextBlock Grid.Row="5" Classes="label" Text="int64" />
+              <SelectableTextBlock x:Name="I64Text" Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" Classes="value" />
+              <TextBlock Grid.Row="6" Classes="label" Text="float" />
+              <SelectableTextBlock x:Name="F32Text" Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="2" Classes="value" />
+              <TextBlock Grid.Row="7" Classes="label" Text="double" />
+              <SelectableTextBlock x:Name="F64Text" Grid.Row="7" Grid.Column="1" Grid.ColumnSpan="2" Classes="value" />
+              <TextBlock Grid.Row="8" Classes="label" Text="binary" />
+              <SelectableTextBlock x:Name="BinText" Grid.Row="8" Grid.Column="1" Grid.ColumnSpan="2" Classes="value" />
+              <TextBlock Grid.Row="9" Classes="label" Text="char" />
+              <SelectableTextBlock x:Name="CharText" Grid.Row="9" Grid.Column="1" Grid.ColumnSpan="2" Classes="value" />
+            </Grid>
+          </StackPanel>
+        </Border>
+
+        <!-- Converter -->
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="cardTitle" Text="NUMBER CONVERTER" Margin="0,0,0,2" />
+            <Grid ColumnDefinitions="64,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
+              <TextBlock Classes="label" Text="Decimal" />
+              <TextBox x:Name="DecBox" Grid.Column="1" Classes="mono" Watermark="255 or -1" />
+              <TextBlock Grid.Row="1" Classes="label" Text="Hex" />
+              <TextBox x:Name="HexBox" Grid.Row="1" Grid.Column="1" Classes="mono" Watermark="FF" />
+              <TextBlock Grid.Row="2" Classes="label" Text="Binary" />
+              <TextBox x:Name="BinBox" Grid.Row="2" Grid.Column="1" Classes="mono" Watermark="1111 1111"
+                       TextWrapping="Wrap" />
+            </Grid>
+            <TextBlock x:Name="ConverterInfoText" Classes="hint" />
+            <TextBlock x:Name="ConverterErrorText" Classes="error" IsVisible="False" />
+            <Button x:Name="FromSelectionButton" Content="Load value from selection" HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                    ToolTip.Tip="Reads 1, 2, 4 or 8 selected bytes using the inspector's byte order" />
+          </StackPanel>
+        </Border>
+
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- ===================== Hex / Binary / ASCII view ===================== -->
+    <Border Margin="12" CornerRadius="10" ClipToBounds="True" BorderThickness="1"
+            BorderBrush="{DynamicResource CardBorder}" Background="{DynamicResource CardBackground}">
+      <Panel>
+        <Grid ColumnDefinitions="*,Auto">
+          <ScrollViewer x:Name="HexScroller" HorizontalScrollBarVisibility="Auto"
+                        VerticalScrollBarVisibility="Disabled">
+            <c:HexView x:Name="HexView" />
+          </ScrollViewer>
+          <ScrollBar x:Name="RowScrollBar" Grid.Column="1" Orientation="Vertical" AllowAutoHide="False"
+                     Minimum="0" SmallChange="1" />
+        </Grid>
+
+        <!-- Shown until a file is opened -->
+        <Border x:Name="EmptyState" Background="{DynamicResource CardBackground}">
+          <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" MaxWidth="460">
+            <TextBlock Text="Open a file to look inside it" FontSize="22" FontWeight="SemiBold"
+                       HorizontalAlignment="Center" />
+            <TextBlock Classes="hint" FontSize="13.5" TextAlignment="Center" HorizontalAlignment="Center"
+                       Text="See every byte as hex, binary and text side by side. Drop a file here, or press Ctrl+O." />
+            <Button x:Name="EmptyOpenButton" Content="Open a file…" Classes="accent" HorizontalAlignment="Center"
+                    Margin="0,8,0,0" Padding="18,8" />
+            <TextBlock x:Name="BackendErrorText" Classes="error" TextAlignment="Center" IsVisible="False"
+                       Margin="0,12,0,0" />
+          </StackPanel>
+        </Border>
+      </Panel>
+    </Border>
+
+  </DockPanel>
+</Window>

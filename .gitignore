@@ -1,0 +1,11 @@
+bin/
+obj/
+publish/
+dist/
+native/build/
+native/*.err
+tools/bin/
+*.user
+.vs/
+.idea/
+TestResults/
